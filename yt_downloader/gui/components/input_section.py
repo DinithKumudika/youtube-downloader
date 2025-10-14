@@ -48,6 +48,7 @@ class InputSection(BaseComponent):
                corner_radius=10,
                border_width=0,
                fg_color="transparent",
+               textvariable=self.url_var,
                placeholder_text_color=self.colors.TEXT_SECONDARY,
                text_color=self.colors.TEXT_PRIMARY
           )

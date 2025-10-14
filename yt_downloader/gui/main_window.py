@@ -67,8 +67,6 @@ class App(ctk.CTk):
                 self.colors.ACCENT
             )
             return
-
-        link = self.link_input.get().strip()
         
         self.status_section.update_status(
             "Starting download...", 

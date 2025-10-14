@@ -1,16 +1,19 @@
-import os
-import tkinter as tk
+import threading
 import customtkinter as ctk
-from yt_downloader.core.config import Config
-from PIL import Image
-from yt_downloader.core.YTDownloader import YTDownloader
 
-from .styles.colors import Colors
-from .components.hero_section import HeroSection
-from .components.input_section import InputSection
-from .components.info_section import InfoSection
-from .components.features_section import FeaturesSection
+from CTkMessagebox import CTkMessagebox
 
+from yt_downloader.core import get_logger, YTDownloader
+from yt_downloader.gui.styles.colors import Colors
+
+from yt_downloader.gui.components import (
+    HeroSection,
+    InputSection,
+    InfoSection,
+    FeaturesSection
+)
+
+logger = get_logger(__name__)
 
 class App(ctk.CTk):
     def __init__(self):
@@ -40,6 +43,8 @@ class App(ctk.CTk):
             border_color=self.colors.BORDER
         )
         self.main_frame.pack(expand=True, fill="both", padx=30, pady=30)
+
+        self.protocol("WM_DELETE_WINDOW", self._on_closing)
             
     def _create_components(self):
     # Create all UI components
@@ -69,22 +74,48 @@ class App(ctk.CTk):
             return
         
         self.status_section.update_status(
-            "Starting download...", 
+            "In Progress...",
             self.colors.PRIMARY
         )
         self.input_section.set_button_state("Downloading...", False)
-        
+
+        # Create and start a new thread
+        download_thread = threading.Thread(
+            target= self._start_download_task,
+            args=(url,)
+        )
+
+        download_thread.start()
+
+    def _start_download_task(self, url: str):
+        """This function runs in a separate thread."""
         try:
             downloader = YTDownloader(url)
-            downloader.get_info()
-            self.status_section.update_status(
-                "Download completed successfully!", 
-                self.colors.SUCCESS
-            )
+            video_info = downloader.get_info()
+
+            if downloader.video_title:
+                self.after(0, self.status_section.display_video_info, downloader.video_title)
+            else:
+                self.after(0, self.status_section.update_status, "Failed to get video title.", self.colors.ERROR)
+
         except Exception as e:
-            self.status_section.update_status(
-                f"Error: {str(e)}", 
-                self.colors.ERROR
-            )
+            # Safely update the UI from the main thread
+            self.after(0, self.status_section.update_status, f"Error: {str(e)}", self.colors.ERROR)
+
         finally:
-            self.input_section.set_button_state("Download", True)
+            # Re-enable the button once the task is done
+            self.after(0, self.input_section.set_button_state, "Download", True)
+
+    def _on_closing(self):
+        """Called when the user tries to close the window."""
+        msg = CTkMessagebox(
+            title="Exit Confirmation",
+            message="Are you sure you want to exit?",
+            icon="question",
+            options=["Exit", "Cancel"]
+        )
+
+        response = msg.get()
+
+        if response == "Exit":
+            self.destroy()

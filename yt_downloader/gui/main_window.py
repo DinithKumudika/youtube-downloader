@@ -5,66 +5,86 @@ from yt_downloader.core.config import Config
 from PIL import Image
 from yt_downloader.core.YTDownloader import YTDownloader
 
+from .styles.colors import Colors
+from .components.hero_section import HeroSection
+from .components.input_section import InputSection
+from .components.info_section import InfoSection
+from .components.features_section import FeaturesSection
+
 
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
-
-        url = tk.StringVar()
-
-        # Window configuration
+        
+        # Initialize
+        self.colors = Colors()
+        self._setup_window()
+        self._create_components()
+        
+    def _setup_window(self):
         self.title("YouTube Downloader")
-        self.geometry("720x480")
+        self.geometry("800x600")
         self.resizable(False, False)
+            
+        ctk.set_appearance_mode("dark")
+        ctk.set_default_color_theme("blue")
+            
+        self.configure(fg_color=self.colors.BACKGROUND)
 
-        # Set theme
-        ctk.set_appearance_mode("System")
-        ctk.set_default_color_theme(Config.THEMES_PATH)
-
-        # Create main container frame
-        self.main_frame = ctk.CTkFrame(self, fg_color="transparent")
-        self.main_frame.pack(expand=True, fill="both", padx=20, pady=20)
-
-        # URL input container
-        self.input_container = ctk.CTkFrame(
-            self.main_frame,
-            fg_color="transparent",
-            width=680,
-            height=100
-        )
-        self.input_container.pack(pady=20)
-        self.input_container.pack_propagate(False)
-
-        # Link input
-        self.link_input = ctk.CTkEntry(
-            self.input_container,
-            width=480,
-            height=45,
-            placeholder_text="Enter youtube url here...",
-            font=("Segoe UI", 14),
-            textvariable=url,
+        # Main container
+        self.main_frame = ctk.CTkFrame(
+            self,
+            fg_color=self.colors.SURFACE,
+            corner_radius=20,
             border_width=1,
-            corner_radius=25
+            border_color=self.colors.BORDER
         )
-        self.link_input.pack(side="left", padx=(0, 10))
+        self.main_frame.pack(expand=True, fill="both", padx=30, pady=30)
+            
+    def _create_components(self):
+    # Create all UI components
+        self.hero_section = HeroSection(self.main_frame, self.colors)
+        self.hero_section.create()
 
-        # Download button with icon
-        self.start_btn = ctk.CTkButton(
-            self.input_container,
-            text="Download",
-            width=180,
-            height=45,
-            command= self.on_pressed_start,
-            font=("Segoe UI", 14, "bold"),
-            corner_radius=25,
-            compound="right",
-            hover=True,
-            fg_color="#7C63A6",
-            hover_color="#6C5090"
+        self.input_section = InputSection(
+            self.main_frame, 
+            self.colors, 
+            self.on_pressed_start
         )
-        self.start_btn.pack(side="left")
+        self.input_section.create()
 
-    def on_pressed_start(self):
-        link = self.link_input.get()
-        downloader = YTDownloader(link)
-        downloader.get_info()
+        self.status_section = InfoSection(self.main_frame, self.colors)
+        self.status_section.create()
+
+        self.features_section = FeaturesSection(self.main_frame, self.colors)
+        self.features_section.create()
+
+    def on_pressed_start(self, url):
+        
+        if not url:
+            self.status_section.update_status(
+                "Please enter a YouTube URL", 
+                self.colors.ACCENT
+            )
+            return
+        
+        self.status_section.update_status(
+            "Starting download...", 
+            self.colors.PRIMARY
+        )
+        self.input_section.set_button_state("Downloading...", False)
+        
+        try:
+            downloader = YTDownloader(url)
+            downloader.get_info()
+            self.status_section.update_status(
+                "Download completed successfully!", 
+                self.colors.SUCCESS
+            )
+        except Exception as e:
+            self.status_section.update_status(
+                f"Error: {str(e)}", 
+                self.colors.ERROR
+            )
+        finally:
+            self.input_section.set_button_state("Download", True)

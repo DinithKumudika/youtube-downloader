@@ -15,7 +15,6 @@ class InputSection(BaseComponent):
                fg_color="transparent",
                height=100
           )
-          self.frame.pack(fill="x", padx=40, pady=20)
           
           # Input label
           self.input_label = ctk.CTkLabel(

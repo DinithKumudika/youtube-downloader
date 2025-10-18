@@ -26,8 +26,9 @@ class App(ctk.CTk):
         
     def _setup_window(self):
         self.title("YouTube Downloader")
-        self.geometry("800x600")
-        self.resizable(False, False)
+        # self.geometry("900x650")
+        self.state("zoomed")
+        self.resizable(True, True)
             
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("blue")
@@ -47,22 +48,28 @@ class App(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self._on_closing)
             
     def _create_components(self):
-    # Create all UI components
+        # Configure the grid layout for the main frame
+        # Make column 0 expand horizontally
+        self.main_frame.grid_columnconfigure(0, weight=1)
+        # Make row 2 (where InfoSection will be) expand vertically
+        self.main_frame.grid_rowconfigure(2, weight=1)
+
         self.hero_section = HeroSection(self.main_frame, self.colors)
         self.hero_section.create()
+        self.hero_section.frame.grid(row=0, column=0, sticky="ew", padx=40, pady=(40, 20))
 
-        self.input_section = InputSection(
-            self.main_frame, 
-            self.colors, 
-            self.on_pressed_start
-        )
+        self.input_section = InputSection(self.main_frame, self.colors, self.on_pressed_start)
         self.input_section.create()
+        self.input_section.frame.grid(row=1, column=0, sticky="ew", padx=40, pady=20)
 
         self.status_section = InfoSection(self.main_frame, self.colors)
         self.status_section.create()
+        # Use sticky="nsew" to make it expand in all directions
+        self.status_section.frame.grid(row=2, column=0, sticky="nsew", padx=40, pady=(20, 0))
 
         self.features_section = FeaturesSection(self.main_frame, self.colors)
         self.features_section.create()
+        self.features_section.frame.grid(row=3, column=0, sticky="ew", padx=40, pady=(20, 40))
 
     def on_pressed_start(self, url):
         
@@ -90,15 +97,27 @@ class App(ctk.CTk):
     def _start_download_task(self, url: str):
         """This function runs in a separate thread."""
         try:
+            self.after(0, self.status_section.update_status, "In Progress...", self.colors.PRIMARY)
             downloader = YTDownloader(url)
-            video_info = downloader.get_info()
+            downloader.get_info()
+            title = downloader.get_title()
+            thumbnail_image = downloader.get_thumbnail()
 
-            if downloader.video_title:
-                self.after(0, self.status_section.display_video_info, downloader.video_title)
+            logger.info(f"getting information for youtube video titled {title}")
+
+            if title:
+                self.after(0, self.status_section.update_status, "", self.colors.PRIMARY)
+                self.after(
+                    0,
+                    self.status_section.display_video_info,
+                    title,
+                    thumbnail_image
+                )
             else:
-                self.after(0, self.status_section.update_status, "Failed to get video title.", self.colors.ERROR)
+                self.after(0, self.status_section.update_status, "Failed to get video details.", self.colors.ERROR)
 
         except Exception as e:
+            logger.error(f"Error in download task for URL {url}: {e}", exc_info=True)
             # Safely update the UI from the main thread
             self.after(0, self.status_section.update_status, f"Error: {str(e)}", self.colors.ERROR)
 

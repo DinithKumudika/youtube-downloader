@@ -9,14 +9,14 @@ logger = get_logger(__name__)
 
 class YTDownloader:
      def __init__(self, video_url: str):
-          self.video_url = video_url
+          self._video_url = video_url
           self.video = None
-          self.video_title = None
+          self._video_title = None
           self.video_description = None
-          self.video_thumbnail = None
-          self.video_duration = None
+          self._video_thumbnail = None
+          self._video_duration = None
           self.video_info = None
-          self.resolutions = []
+          self._resolutions = []
 
      def get_info(self):
           """Extracts video information using yt-dlp."""
@@ -25,12 +25,11 @@ class YTDownloader:
                     "quiet": True,
                     "skip_download": True,
                }
-               logger.info(f"Extracting video info for URL: {self.video_url}")
+               logger.info(f"Extracting video info for URL: {self._video_url}")
 
                with YoutubeDL(ydl_opts) as ydl:
-                    self.video_info = ydl.extract_info(self.video_url, download=False)
-                    self.video_title = self.video_info.get("title")
-                    logger.info(f"Found video: {self.video_title}")
+                    self.video_info = ydl.extract_info(self._video_url, download=False)
+                    self._video_title = self.video_info.get("title")
                
                     formats = self.video_info.get("formats", [])
                     resolutions = set()
@@ -41,12 +40,15 @@ class YTDownloader:
                               resolutions.add(f'{f.get("height")}p')
 
                     # Sort resolutions numerically
-                    self.resolutions = sorted(list(resolutions), key=lambda r: int(r.replace("p", "")))
-                    logger.info(f"Available resolutions: {self.resolutions}")
+                    self._resolutions = sorted(list(resolutions), key=lambda r: int(r.replace("p", "")))
+                    logger.info(f"Available resolutions: {self._resolutions}")
                     
           except Exception as e:
-               logger.error(f"Failed to get video info for URL: {self.video_url}", exc_info=True)
+               logger.error(f"Failed to get video info for URL: {self._video_url}", exc_info=True)
                raise e
+
+     def get_title(self):
+          return self._video_title
      
      def get_thumbnail(self):
           """Downloads and returns the video thumbnail as a PIL Image."""
@@ -72,8 +74,8 @@ class YTDownloader:
 
                # Resize the image
                pil_img = pil_img.resize((480, 270), Image.Resampling.LANCZOS)
-               self.video_thumbnail = pil_img
-               return self.video_thumbnail
+               self._video_thumbnail = pil_img
+               return self._video_thumbnail
 
           except Exception as e:
                logger.error("Failed to load thumbnail", exc_info=True)
